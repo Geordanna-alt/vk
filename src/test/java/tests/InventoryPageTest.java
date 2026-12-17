@@ -25,13 +25,14 @@ class InventoryPageTest extends SauceDemoBaseTest {
   void catalogOpens() {
     assertAll(
         () -> assertThat(inventoryPage.title()).hasText("Products"),
-        () -> assertEquals(6, inventoryPage.items().count()),
+        () -> assertThat(inventoryPage.items()).hasCount(6),
         () -> assertThat(inventoryPage.cartLink()).isVisible());
   }
 
   @Test
   @DisplayName("У товаров правильные названия и цены")
   void productNamesAndPrices() {
+    assertThat(inventoryPage.items()).hasCount(6);
     assertAll(
         () ->
             assertEquals(
@@ -56,6 +57,7 @@ class InventoryPageTest extends SauceDemoBaseTest {
 
     assertThat(page).hasURL(Pattern.compile(".*/inventory-item\\.html\\?id=\\d+"));
     var product = page.getByTestId("inventory-item");
+    assertThat(product).hasCount(1);
     assertThat(product).isVisible();
     assertAll(
         () -> assertThat(product.getByTestId("inventory-item-name")).hasText("Sauce Labs Backpack"),

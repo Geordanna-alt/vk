@@ -7,6 +7,7 @@ on:
       - master
       - 'homework-*'
       - 'fix-homework-*'
+      - 'project_containers'
   pull_request:
   workflow_dispatch:
 
@@ -105,7 +106,7 @@ jobs:
           pattern: allure-results-*
           path: target/allure-results
           merge-multiple: true
-          
+
       - name: Generate Allure report
         uses: simple-elf/allure-report-action@master
         with:

@@ -55,9 +55,11 @@ class InventoryPageTest extends SauceDemoBaseTest {
     inventoryPage.openItem("Sauce Labs Backpack");
 
     assertThat(page).hasURL(Pattern.compile(".*/inventory-item\\.html\\?id=\\d+"));
+    var product = page.getByTestId("inventory-item");
+    assertThat(product).isVisible();
     assertAll(
-        () -> assertThat(page.getByTestId("inventory-item-name")).hasText("Sauce Labs Backpack"),
-        () -> assertThat(page.getByTestId("inventory-item-price")).hasText("$29.99"));
+        () -> assertThat(product.getByTestId("inventory-item-name")).hasText("Sauce Labs Backpack"),
+        () -> assertThat(product.getByTestId("inventory-item-price")).hasText("$29.99"));
   }
 
   @Test

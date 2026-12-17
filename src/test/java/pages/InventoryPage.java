@@ -74,6 +74,8 @@ public final class InventoryPage extends BasePage<InventoryPage> {
   public CartPage openCart() {
     cartLink.click();
     waitForUrl("**/cart.html");
-    return Pages.cart(page);
+    CartPage cartPage = Pages.cart(page);
+    cartPage.title().filter(new Locator.FilterOptions().setHasText("Your Cart")).waitFor();
+    return cartPage;
   }
 }

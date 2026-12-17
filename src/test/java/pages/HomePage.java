@@ -92,7 +92,12 @@ public final class HomePage extends Loadable<HomePage> {
 
   /** Ссылка в меню или шапке по доступному имени */
   public Locator navLink(String name) {
-    return page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName(name)).first();
+    Locator menu =
+        "Sign up".equals(name)
+            ? page.locator("nav:has(#customer_login_link)")
+            : page.locator("#main-menu");
+    return menu.getByRole(
+        AriaRole.LINK, new Locator.GetByRoleOptions().setName(name).setExact(true));
   }
 
   /** Ссылка оформления заказа в шапке */

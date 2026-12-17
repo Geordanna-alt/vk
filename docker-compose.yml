@@ -1,0 +1,28 @@
+services:
+  tests:
+    build: .
+    volumes:
+      - ./target/allure-results:/app/target/allure-results
+      - ./target/surefire-reports:/app/target/surefire-reports
+    user: "1000:1000"
+    command: ["mvn", "-B", "test"]
+
+  allure-api:
+    image: frankescobar/allure-docker-service:latest
+    environment:
+      CHECK_RESULTS_EVERY_SECONDS: 3
+      KEEP_HISTORY: 1
+    ports:
+      - "5050:5050"
+    volumes:
+      - ./target/allure-results:/app/allure-results
+      - ./target/allure-reports:/app/default-reports
+
+  allure-ui:
+    image: frankescobar/allure-docker-service-ui:latest
+    environment:
+      ALLURE_DOCKER_PUBLIC_API_URL: http://127.0.0.1:5050
+    ports:
+      - "5252:5252"
+    depends_on:
+      - allure-api

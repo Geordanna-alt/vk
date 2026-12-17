@@ -1,11 +1,22 @@
+x-tests: &tests
+  image: vk-tests:ci
+  build:
+    context: .
+  user: "1000:1000"
+  volumes:
+    - ./target:/app/target
+
 services:
   tests:
-    build: .
-    volumes:
-      - ./target/allure-results:/app/target/allure-results
-      - ./target/surefire-reports:/app/target/surefire-reports
-    user: "1000:1000"
+    <<: *tests
     command: ["mvn", "-B", "test"]
+  tests-smoke:
+    <<: *tests
+    command: ["mvn", "-B", "test", "-Dgroups=smoke"]
+
+  tests-regress:
+    <<: *tests
+    command: ["mvn", "-B", "test", "-DexcludedGroups=smoke"]
 
   allure-api:
     image: frankescobar/allure-docker-service:latest
@@ -17,6 +28,16 @@ services:
     volumes:
       - ./target/allure-results:/app/allure-results
       - ./target/allure-reports:/app/default-reports
+    healthcheck:
+      test:
+        - CMD
+        - python3
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://localhost:5050/allure-docker-service/version', timeout=3)
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
 
   allure-ui:
     image: frankescobar/allure-docker-service-ui:latest
@@ -25,4 +46,5 @@ services:
     ports:
       - "5252:5252"
     depends_on:
-      - allure-api
+      allure-api:
+        condition: service_healthy

@@ -9,46 +9,84 @@ on:
       - 'fix-homework-*'
   pull_request:
   workflow_dispatch:
-    inputs:
-      group:
-        description: 'JUnit-тег (например smoke). Оставь пустым, чтобы прогнать все тесты'
-        required: false
-        type: string
 
 permissions:
   contents: read
+  actions: write
 
 concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  tests:
+  smoke:
     runs-on: ubuntu-latest
-    env:
-      TEST_GROUP: ${{ inputs.group }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Run tests in Docker
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build test image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: vk-tests:ci
+          cache-from: type=gha,scope=vk-tests
+          cache-to: type=gha,mode=max,scope=vk-tests
+
+      - name: Prepare result directories
         run: |
-          if [ -n "$TEST_GROUP" ]; then
-            docker compose run --rm --build tests mvn -B test -Dgroups="$TEST_GROUP"
-          else
-            docker compose run --rm --build tests
-          fi
+          mkdir -p target/allure-results target/surefire-reports
+          sudo chown -R 1000:1000 target
+
+      - name: Run smoke tests
+        run: docker compose run --rm tests-smoke
 
       - name: Upload Allure results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: allure-results
+          name: allure-results-smoke
+          path: target/allure-results/
+          if-no-files-found: warn
+          retention-days: 7
+
+  regress:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build test image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: vk-tests:ci
+          cache-from: type=gha,scope=vk-tests
+          cache-to: type=gha,mode=max,scope=vk-tests
+
+      - name: Prepare result directories
+        run: |
+          mkdir -p target/allure-results target/surefire-reports
+          sudo chown -R 1000:1000 target
+
+      - name: Run regression tests
+        run: docker compose run --rm tests-regress
+
+      - name: Upload Allure results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results-regress
           path: target/allure-results/
           if-no-files-found: warn
           retention-days: 7
 
   report:
-    needs: tests
+    needs: [smoke, regress]
     if: always()
     runs-on: ubuntu-latest
     permissions:
@@ -64,9 +102,10 @@ jobs:
       - name: Download Allure results
         uses: actions/download-artifact@v4
         with:
-          name: allure-results
+          pattern: allure-results-*
           path: target/allure-results
-
+          merge-multiple: true
+          
       - name: Generate Allure report
         uses: simple-elf/allure-report-action@master
         with:
